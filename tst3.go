@@ -1,0 +1,167 @@
+//
+// ternary search tree
+//
+
+package tst
+
+type key3_t struct {
+	prev uint64
+	next uint64
+	pos  int
+}
+
+type Mapped_t[Value_t any] struct {
+	value Value_t
+}
+
+type Tree3_t[Value_t any] struct {
+	root map[key3_t]*Mapped_t[Value_t]
+}
+
+func NewTree3[Value_t any]() *Tree3_t[Value_t] {
+	return &Tree3_t[Value_t]{
+		root: map[key3_t]*Mapped_t[Value_t]{},
+	}
+}
+
+func (self *Tree3_t[Value_t]) Add(prefix string, value Value_t) (mapped *Mapped_t[Value_t], ok bool) {
+	var code byte
+	key := key3_t{}
+	state := State256_t{}
+	state.Reset()
+	for key.pos, code = range []byte(prefix) {
+		key.prev = state.Sum64()
+		key.next = state.StateAdd(code)
+		if mapped, ok = self.root[key]; !ok {
+			self.root[key] = nil
+		}
+	}
+	if mapped == nil {
+		mapped = &Mapped_t[Value_t]{value: value}
+		self.root[key] = mapped
+		ok = true
+	}
+	return
+}
+
+func (self *Tree3_t[Value_t]) Search(in string) (value Value_t, length int, found int) {
+	var ok bool
+	var code byte
+	var temp *Mapped_t[Value_t]
+	key := key3_t{}
+	state := State256_t{}
+	state.Reset()
+	for length, code = range []byte(in) {
+		key.pos = length
+		key.prev = state.Sum64()
+		key.next = state.StateAdd(code)
+		if temp, ok = self.root[key]; !ok {
+			return
+		}
+		if temp != nil {
+			found++
+			value = temp.value
+		}
+	}
+	return
+}
+
+type State256_t struct {
+	a, b, e uint64
+}
+
+func (self *State256_t) Reset() {
+	self.e = 0b10010000_01001000_00100100_00010010_10001000_01000100_00100010_00010001
+}
+
+func (self *State256_t) Sum64() uint64 {
+	return self.e
+}
+
+func (self *State256_t) StateAdd(c byte) uint64 {
+	self.b = self.e + uint64(c) + 1
+	bits := 9 + self.b%32
+	B, C := CellBC03(bits, self.b)
+	// self.e = ROL64N(ROL64N(self.e^B, bits)*C, bits)
+	self.e = ROL64N((self.e^B)*C, bits)
+	return self.e
+}
+
+// 1 255 -> 0
+func CellBC04(bits uint64, pos uint64) (b uint64, c uint64) {
+	b = (0xFFFF_FFFF_FFFF_FFFF-pos)<<(64-bits) + 1
+	c = (pos+1)<<(64-bits) + 1
+	return
+}
+
+// 0 1 -> 256
+func CellBC03(bits uint64, pos uint64) (b uint64, c uint64) {
+	b = (pos+1)<<(64-bits) + 1
+	c = (0xFFFF_FFFF_FFFF_FFFF-pos)<<(64-bits) + 1
+	return
+}
+
+// 1 0 -> 255
+func CellBC02(bits uint64, pos uint64) (b uint64, c uint64) {
+	b = (0xFFFF_FFFF_FFFF_FF00+pos)<<(64-bits) + 1
+	c = (256-pos)<<(64-bits) + 1
+	return
+}
+
+// 0 256 -> 1
+func CellBC01(bits uint64, pos uint64) (b uint64, c uint64) {
+	b = (256-pos)<<(64-bits) + 1
+	c = (0xFFFF_FFFF_FFFF_FF00+pos)<<(64-bits) + 1
+	return
+}
+
+// a * InvUint64(a) = 1
+// только для нечётных чисел
+// обратный элемент к a по модулю 2^64 методом Ньютона
+func InvUint64(a uint64) (x uint64) {
+	x = 1
+	for range 6 {
+		x *= 2 - a*x
+	}
+	return
+}
+
+// n = [0,63]
+func ROL64N(in, n uint64) uint64 {
+	if n > 0 {
+		return (in << n) | (in >> (64 - n))
+	}
+	return in
+}
+
+// n = [0,63]
+func ROR64N(in, n uint64) uint64 {
+	if n > 0 {
+		return (in >> n) | (in << (64 - n))
+	}
+	return in
+}
+
+func Forward(size uint64, current uint64, offset uint64) uint64 {
+	return (size + current + offset%size) % size
+}
+
+func Backward(size uint64, current uint64, offset uint64) uint64 {
+	return (size + current - offset%size) % size
+}
+
+func Mul_u64(a uint64, b uint64) (hi uint64, lo uint64) {
+	a_hi, a_lo := a>>32, a&0xFFFFFFFF
+	b_hi, b_lo := b>>32, b&0xFFFFFFFF
+
+	lo = a_lo * b_lo
+	mid := a_hi*b_lo + a_lo*b_hi + (lo >> 32)
+
+	hi = a_hi*b_hi + (mid >> 32)
+	lo = (mid << 32) | (lo & 0xFFFFFFFF)
+
+	return
+}
+
+// Little Endian: 0x12345678 <-> []{0x78, 0x56, 0x34, 0x12}
+// Big Endian:    0x12345678 <-> []{0x12, 0x34, 0x56, 0x78}
