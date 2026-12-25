@@ -1079,6 +1079,7 @@ var in = []DebugState_t{
 	{A: "2@5F5t7K#xCX7xk^OH@FmmD3u", B: "s498--5yl~EL&$v"},
 	{A: "wWfv_2ANnDjwGnwqMBFDtp", B: "2IqcA9#5gmq4yzJAukS#q3/Eq"},
 	{A: "dGF4v%fADgfk#7kc$oLvcel4", B: "A4yYfoVns1~4N/%C%le@"},
+	{A: "z1-csdCxxXkvyOqPxu%&", B: "wP%Z9eZE5$_hQ&@qDRWKu"},
 }
 
 type Res_t struct {
@@ -1160,7 +1161,7 @@ func Test_Tst3_04(t *testing.T) {
 
 // go test -v -manual -count=1 -timeout=0 -parallel 1024 -run Test_Tst3_05
 func Test_Tst3_05(t *testing.T) {
-	var expected uint64 = 0x03FE02797FF95000
+	var expected uint64 = 0x28D8E3487912BDDB
 	in := "MdtOEuCz0FbQ"
 
 	var state State256_t
